@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#f0f8ff" />
-  <title>MediScan AI Demo</title>
+  <title>Image upload inspector</title>
   <style>
     :root { color-scheme: light; font-family: system-ui, sans-serif; color: #173047; background: #f0f8ff; }
     body { max-width: 680px; margin: 0 auto; padding: 2rem 1rem; }
@@ -22,13 +22,13 @@
 </head>
 <body>
   <main>
-    <h1>MediScan AI</h1>
-    <p>This demo accepts a medicine-package image, but it does not currently have a verified analysis model.</p>
-    <p class="notice"><strong>Safety:</strong> Do not use this demo to decide if a medicine is genuine, unexpired, or safe. Check the packaging and ask a licensed pharmacist or the manufacturer.</p>
+    <h1>Image upload inspector</h1>
+    <p>Check image format, size and resolution. No medical analysis is available.</p>
+    <p class="notice">Choose a non-sensitive sample. The server reads it in memory. Use JPEG, PNG or WebP up to 5 MiB and 12 megapixels.</p>
     <form id="scan-form">
-      <label for="file-input">Medicine-package image</label>
-      <input id="file-input" name="file" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required />
-      <button id="scan-button" type="submit">Check model availability</button>
+      <label for="file-input">Sample image</label>
+      <input id="file-input" name="file" type="file" accept="image/jpeg,image/png,image/webp" required />
+      <button id="scan-button" type="submit">Inspect image</button>
     </form>
     <p id="result" role="status" aria-live="polite"></p>
   </main>
@@ -43,10 +43,10 @@
       button.disabled = true;
       result.textContent = 'Checking…';
       try {
-        const response = await fetch('/scan', { method: 'POST', body: new FormData(form) });
+        const response = await fetch('/inspect', { method: 'POST', body: new FormData(form) });
         const data = await response.json();
         if (!response.ok) throw new Error(data.detail || 'The image could not be checked.');
-        result.textContent = 'Analysis complete.';
+        result.textContent = data.format + ' · ' + data.width + ' × ' + data.height + ' px · ' + data.bytes + ' bytes';
       } catch (error) {
         result.textContent = error instanceof TypeError
           ? 'Could not reach the server. Please try again later.'

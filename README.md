@@ -1,26 +1,7 @@
-# MediScan Upload Demo
+# Image upload inspector
 
-Explore the request and error-handling flow for uploading a medicine-package image.
+This FastAPI exercise reports the format, dimensions and byte count of a sample JPEG, PNG or WebP. The historical repository name refers to an earlier idea. There is no medical classifier. The old /scan route returns 503.
 
-**Python · FastAPI**
+Install requirements.txt and httpx in a virtual environment. Run python -m uvicorn app:app and visit http://127.0.0.1:8000. Run python -m unittest -v to exercise /inspect using generated images.
 
-## How it works
-
-The root route serves the upload form. `/health` reports service and analysis availability. `/scan` validates uploads and reports that analysis is unavailable.
-
-## Run locally
-
-Start a local FastAPI instance in an activated virtual environment.
-
-```powershell
-python -m pip install -r requirements.txt
-python -m uvicorn app:app --host 127.0.0.1 --port 8000
-```
-
-## What to check
-
-Open `http://127.0.0.1:8000/health` and check that analysis is unavailable. Try the form with a sample image free of patient information.
-
-## Scope and limitations
-
-Uploads are limited to 5 MB and accepted formats are JPEG, PNG and WebP. `/scan` returns HTTP 503 until a model is available. The application cannot authenticate medicine or determine whether it is safe to use.
+Use fictional samples only. Uploads may be buffered by the server. The app does not retain copies or return EXIF fields. Limits are 5 MiB, 8000 pixels per side and 12 megapixels. Keep this development server local.

@@ -11,7 +11,7 @@ MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_IMAGE_DIMENSION = 8_000
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
-app = FastAPI(title="MediScan AI demo", version="0.1.0")
+app = FastAPI(title="Image upload inspector", version="0.1.0")
 
 
 @app.get("/health")
@@ -25,9 +25,16 @@ def home() -> FileResponse:
 
 
 @app.post("/scan")
-async def scan_medicine_image(file: UploadFile = File(...)) -> None:
-    content = await file.read(MAX_UPLOAD_BYTES + 1)
-    await file.close()
+def unavailable():
+    raise HTTPException(503, "Medicine analysis is unavailable. Use /inspect for file details only.")
+
+
+@app.post("/inspect")
+async def inspect_image(file: UploadFile = File(...)):
+    try:
+        content = await file.read(MAX_UPLOAD_BYTES + 1)
+    finally:
+        await file.close()
     if not content:
         raise HTTPException(status_code=400, detail="Choose an image to continue.")
     if len(content) > MAX_UPLOAD_BYTES:
@@ -39,19 +46,15 @@ async def scan_medicine_image(file: UploadFile = File(...)) -> None:
                 raise HTTPException(status_code=415, detail="Use a JPEG, PNG, or WebP image.")
             if max(image.size) > MAX_IMAGE_DIMENSION:
                 raise HTTPException(status_code=413, detail="The image dimensions are too large.")
+            kind, (width, height) = image.format, image.size
+            if width * height > 12_000_000:
+                raise HTTPException(413, "Use an image up to 12 megapixels.")
             image.verify()
+        with Image.open(BytesIO(content)) as decoded:
+            decoded.load()
     except HTTPException:
         raise
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError) as error:
         raise HTTPException(status_code=400, detail="The uploaded file is not a valid image.") from error
 
-    # This repository does not contain trained or validated medicine-authentication weights.
-    # Never return a fabricated genuine/fake classification or medical safety advice.
-    raise HTTPException(
-        status_code=503,
-        detail=(
-            "Medicine analysis is not available yet: no verified model is configured. "
-            "Do not use this demo to decide whether a medicine is genuine or safe. "
-            "Ask a licensed pharmacist or contact the manufacturer."
-        ),
-    )
+    return {"format": kind, "width": width, "height": height, "bytes": len(content)}
