@@ -42,6 +42,8 @@ async def inspect_image(file: UploadFile = File(...)):
 
     try:
         with Image.open(BytesIO(content)) as image:
+            if getattr(image, "is_animated", False):
+                raise HTTPException(status_code=415, detail="Choose a single still image, not an animation.")
             if image.format not in {"JPEG", "PNG", "WEBP"}:
                 raise HTTPException(status_code=415, detail="Use a JPEG, PNG, or WebP image.")
             if max(image.size) > MAX_IMAGE_DIMENSION:

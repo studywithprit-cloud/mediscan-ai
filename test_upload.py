@@ -25,3 +25,10 @@ class UploadTests(TestCase):
         self.assertEqual(self.client.post("/scan").status_code, 503)
         self.assertEqual(self.send(b"").status_code, 400)
         self.assertEqual(self.send(b"invalid").status_code, 400)
+
+    def test_reject_multiple_frames(self):
+        buf = BytesIO()
+        Image.new("RGB", (12, 12), "red").save(
+            buf, format="PNG", save_all=True,
+            append_images=[Image.new("RGB", (12, 12), "blue")])
+        self.assertEqual(self.send(buf.getvalue()).status_code, 415)
