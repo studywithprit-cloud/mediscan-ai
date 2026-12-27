@@ -30,11 +30,11 @@ def unavailable():
 
 
 @app.post("/inspect")
-async def inspect_image(file: UploadFile = File(...)):
+def inspect_image(file: UploadFile = File(...)):
     try:
-        content = await file.read(MAX_UPLOAD_BYTES + 1)
+        content = file.file.read(MAX_UPLOAD_BYTES + 1)
     finally:
-        await file.close()
+        file.file.close()
     if not content:
         raise HTTPException(status_code=400, detail="Choose an image to continue.")
     if len(content) > MAX_UPLOAD_BYTES:
